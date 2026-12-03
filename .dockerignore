@@ -1,0 +1,6 @@
+.git
+.env
+__paycache__/
+*.pyc
+nginx/
+docker-compose.yml
