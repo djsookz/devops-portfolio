@@ -1,0 +1,32 @@
+name: CI pipeline - Test & Build
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+    test-and-build:
+        runs-on: ubuntu-latest
+
+        steps:
+            - name: Checkout repository code
+              uses: actions/checkout@v4
+            
+            - name: Set up Python
+              uses: actions/setup-python@v5
+              with:
+                python-version: '3.12'
+
+            - name: Install dependencies and run tests
+              run: |
+                pip install -r requirements.txt
+                pytest
+
+            - name: Build Docker image & verify Compose
+              run: |
+                docker build -t portfolio-api:${{ github.sha }} .
+                docker compose up -d
+                sleep 3
+                curl --fail http://localhost:8080/health
