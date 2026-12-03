@@ -21,8 +21,8 @@ jobs:
 
             - name: Install dependencies and run tests
               run: |
-                pip install -r requirements.txt
-                pytest
+                python -m pip install -r requirements.txt
+                python -mpytest
 
             - name: Build Docker image & verify Compose
               run: |
