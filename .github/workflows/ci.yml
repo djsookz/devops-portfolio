@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [ main ]
 
+permissions:
+  contents: write
+  packages: write
+
 jobs:
     test-and-build:
         runs-on: ubuntu-latest
@@ -30,3 +34,35 @@ jobs:
                 docker compose up -d
                 sleep 3
                 curl --fail http://localhost:8080/health
+            
+            - name: Log in to GitHub Container Registry
+              if: github.event_name == 'push'
+              uses: docker/login-action@v3
+              with:
+                registry: ghcr.io
+                username: ${{ github.actor }}
+                password: ${{ secrets.GITHUB_TOKEN }}
+
+            - name: Build and Push Docker image to ghcr.io
+              if: github.event_name == 'push'
+              run: |
+                IMAGE_NAME=$(echo "ghcr.io/${{ github.repository}}" | tr '[:upper:]' '[:lower:]')
+                SHORT_SHA=$(git rev-parse --short HEAD)
+                docker build -t ${IMAGE_NAME}:${SHORT_SHA} -t ${IMAGE_NAME}:latest .
+                docker push ${IMAGE_NAME}:${SHORT_SHA}
+                docker push ${IMAGE_NAME}:latest
+
+            - name: Update Helm values.yaml with new image tag
+              if: github.event_name == 'push'
+              run: |
+                IMAGE_NAME=$(echo "ghcr.io/${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+                SHORT_SHA=$(git rev-parse --short HEAD)
+                sed -i 's/\r$//' helm/portfolio-api/values.yaml
+                sed -i "s|repository:.*|repository: ${IMAGE_NAME}|g" helm/portfolio-api/values.yaml
+                sed -i "s|tag:.*|tag: \"${SHORT_SHA}\"|g" helm/portfolio-api/values.yaml
+                git config user.name "github-actions[bot]"
+                git config user.email "github-actions[bot]@users.noreply.github.com"
+                git add helm/portfolio-api/values.yaml
+                git commit -m "chore: update image tag to ${SHORT_SHA} [skip ci]" || echo "No changes"
+                git pull --rebase origin ${{ github.ref_name }}
+                git push origin HEAD:${{ github.ref_name }}
