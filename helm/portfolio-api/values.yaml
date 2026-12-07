@@ -2,7 +2,7 @@ replicaCount: 2
 
 image:
   repository: ghcr.io/djsookz/devops-portfolio
-  tag: "9119068"
+  tag: "1d61d9c"
   pullPolicy: IfNotPresent
 
 service:
