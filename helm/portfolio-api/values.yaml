@@ -1,8 +1,8 @@
 replicaCount: 2
 
 image:
-  repository: portfolio-api
-  tag: "v1"
+  repository: ghcr.io/djsookz/devops-portfolio
+  tag: "9119068"
   pullPolicy: IfNotPresent
 
 service:
